@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<title>Tobémon GO</title>
+	<style>
+		/* General Styles */
+		body {
+			margin: 0;
+			overflow: hidden; /* Prevent scrolling */
+			font-family: sans-serif;
+			background-color: #000;
+		}
+
+		.full-screen {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100vw;
+			height: 100vh;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			background-color: #fff;
+		}
+
+		img {
+			max-width: 80%;
+			max-height: 80%;
+		}
+
+		.backgrounds {
+			max-width: unset;
+			max-height: unset;
+			height: 100%;
+		}
+
+		/* Loading Bar */
+		#loading-bar-back {
+			position: fixed;
+			bottom: 152px;
+			left: 10%;
+			width: 80%;
+			height: 5px;
+			background-color: rgb(64, 64, 0);
+		}
+
+		/* Loading Bar */
+		#loading-bar {
+			position: fixed;
+			bottom: 150px;
+			left: 10%;
+			width: 0;
+			height: 10px;
+			background-color: yellow;
+			transition: width 3s linear; /* 3 seconds to fill  */
+			z-index: 2;
+		}
+
+		/* Map Page */
+		#map-page {
+			background-image: url('map.png'); /* Replace with your map image */
+			background-size: 100%;
+			background-repeat: round;
+			position: relative;
+		}
+
+		#avatar {
+			height: 100px;
+			position: absolute;
+			bottom: 40%;
+			left: 50%;
+			transform: translateX(-50%);
+			z-index: 2;
+		}
+
+		#dog-avatar {
+			width: 40px;
+			height: 40px;
+			border-radius: 50%;
+			position: absolute;
+			bottom: 43%;
+			left: 20%;
+			z-index: 1;
+			cursor: pointer;
+		}
+
+		#dog-avatar::before {
+			content: '';
+			position: absolute;
+			top: 125%;
+			left: 40%;
+			transform: translate(-50%, -50%);
+			width: 60px;
+			height: 35px;
+			border-color: rgba(173, 216, 230, 0.5);
+			border-radius: 50%;
+			border-width: 4px;
+			border-style: double;
+			z-index: -1;
+		}
+
+		/* Encounter Page */
+		#encounter-page {
+			background-image: url('forest.jpg'); /* Replace with your forest image */
+			background-size: cover;
+			position: relative;
+			overflow: hidden;
+		}
+
+		#dog {
+			width: 100%;
+			position: absolute;
+			top: 50%;
+			left: 43%;
+			transform: translate(-50%, -50%);
+			transform-origin: center center;
+		}
+
+		#pokeball {
+			width: 35%;
+			position: absolute;
+			bottom: 10%;
+			left: 50%;
+			transform: translateX(-50%);
+			cursor: pointer;
+			box-shadow: 0 0 0px 0px white;
+		}
+
+		#pokeball2 {
+			width: 35%;
+			position: absolute;
+			bottom: 10%;
+			left: 50%;
+			transform: translateX(-50%);
+			transition: transform 0.25s ease-out, width 0.25s ease-out;
+		}
+
+		#pokeball2.thrown {
+			transform: translate(-50%, -230%) scale(0.2); /* Adjust values as needed */
+		}
+
+		/* Catch Screen */
+		#catch-screen {
+			background-color: white;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		#catch-screen img {
+			max-height: unset;
+			max-width: unset;
+		}
+
+		.catch-dialog {
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, 130%);
+			background-color: white;
+			padding: 20px;
+			border-radius: 10px;
+			box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+			text-align: center;
+			height: 38vh;
+			justify-items: center;
+		}
+
+		@keyframes dialog1 {
+			from { transform: translate(-50%, 130%); }
+			to { transform: translate(-50%, -50%); }
+		}
+		.catch-dialog-animation1 {
+			animation-name: dialog1;
+			animation-duration: 0.5s;
+			animation-iteration-count: 1;
+			animation-fill-mode: forwards; /* Keeps final state */
+		}
+
+		@keyframes dialog2 {
+		  from { width: 0; transform: translate(-50%, -50%); }
+		  to { width: 80vw; transform: translate(-50%, -50%); }
+		}
+		.catch-dialog-animation2 {
+			animation-name: dialog2;
+			animation-duration: 0.5s;
+			animation-iteration-count: 1;
+			animation-fill-mode: forwards; /* Keeps final state */
+		}
+
+		.catch-dialog h2 {
+			margin-top: 0;
+		}
+
+		.catch-dialog p {
+			margin-bottom: 5px;
+		}
+		
+		#catch-summary {
+			display: none;
+			width: 80vw;
+		}
+		#catch-ok {
+			display: none;
+			width: 50vw;
+		}
+
+		@keyframes bounce {
+			0% { transform: translate(-50%, 0%); }
+			40% { transform: translate(-50%, 0%); }
+			50% { transform: translate(-50%, -50%); }
+			60% { transform: translate(-50%, 0%); }
+			100% { transform: translate(-50%, 0%); }
+		}
+
+		.bouncing {
+			animation: bounce 3s ease-in-out infinite;
+		}
+
+		.dog-shrink-fade {
+			transition: translate 0.25s ease-in, opacity 0.25s ease-in, scale 0.25s ease-in;
+			translate: -35% -60%;
+			scale: 0.2;
+			opacity: 0;
+		}
+
+		.pokeball-flash {
+			border-radius: 50%;
+			background-color: white;
+			box-shadow: 0 0 175px 250px white;
+			transition: box-shadow 0.25s ease-in;
+		}
+
+		.pokedex-close {
+			bottom: 5%;
+		}
+
+    </style>
+</head>
+<body>
+
+	<audio id="music" preload="auto">
+		<source src="music.mp3" type="audio/mpeg">
+	</audio>
+
+	<div id="first-page" class="full-screen" style="display: flex;">
+		<img src="first.png" class="backgrounds" style="position: absolute;">
+	</div>
+
+	<div id="niantic-page" class="full-screen" style="display: none;">
+		<img src="niantic_logo.png" class="backgrounds" style="position: absolute;" alt="Niantic Logo">
+	</div>
+
+	<div id="pokemon-go-page" class="full-screen" style="display: none;">
+		<img src="pokemon_go_logo.png" class="backgrounds"  alt="Pokemon GO Logo">
+		<div id="loading-bar"></div>
+		<div id="loading-bar-back"></div>
+	</div>
+
+	<div id="map-page" class="full-screen" style="display: none;">
+		<img id="avatar" src="avatar.png" alt="Player Avatar">
+		<div id="dog-avatar">
+			<img src="dog.png" alt="Dog Avatar" style="height: 60px; max-height: unset; max-width: unset;">
+		</div>
+	</div>
+
+	<div id="encounter-page" class="full-screen" style="display: none;">
+		<img id="dog" src="dog-encounter.png" alt="Dog">
+		<img id="pokeball" src="pokeball.png" alt="Pokeball">
+		<img id="pokeball2" src="pokeball.png" alt="Pokeball2" style="display: none;">
+	</div>
+
+	<div id="catch-screen" class="full-screen" style="display: none;">
+		<video id="catch-video" style="height: 100%;" muted>
+		  <source src="catch.mp4" type="video/mp4">
+		</video>
+		<div class="catch-dialog" style="display: none;">
+			<img id="catch-summary" src="summary.png" alt="">
+			<img id="catch-ok" src="ok.png" alt="">
+		</div>
+	</div>
+
+	<div id="pokedex-screen" class="full-screen" style="display: none; background-color: black">
+		<img src="pokedex.png" class="backgrounds" style="position: absolute;" alt="">
+		<img id="pokedex-close" src="close.png" class="pokedex-close" style="position: absolute;" alt="">
+	</div>
+
+	<div id="last-page" class="full-screen" style="display: none;">
+		<img src="last.png" class="backgrounds" style="position: absolute;">
+	</div>
+
+	<script>
+		// Page Visibility Functions
+		function showPage(pageId) {
+			const pages = ['niantic-page', 'pokemon-go-page', 'map-page', 'encounter-page', 'catch-screen', 'pokedex-screen', 'last-page'];
+			pages.forEach(id => {
+				document.getElementById(id).style.display = (id === pageId) ? 'flex' : 'none';
+			});
+		}
+
+		document.getElementById('first-page').addEventListener('click', () => {
+		  const docEl = document.documentElement;
+		  if (docEl.requestFullscreen) {
+			docEl.requestFullscreen();
+		  } else if (docEl.webkitRequestFullscreen) { // Safari
+			docEl.webkitRequestFullscreen();
+		  } else if (docEl.msRequestFullscreen) { // IE11
+			docEl.msRequestFullscreen();
+		  }
+
+			if (screen.orientation && screen.orientation.lock) {
+			  screen.orientation.lock('portrait').catch(err => {
+				console.warn('Orientation lock failed:', err);
+			  });
+			}
+
+			showPage('niantic-page');
+			// Niantic Page -> Pokemon GO Page
+			setTimeout(() => {
+				showPage('pokemon-go-page');
+
+				const audio = document.getElementById('music');
+				audio.play(); // Starts playback when triggered
+
+				const loadingBar = document.getElementById('loading-bar');
+
+				// Start Loading Bar Animation
+				loadingBar.style.width = "0%"; // or whatever starting point
+				setTimeout(() => {
+				  loadingBar.style.width = "80%";
+				}, 100); // slight delay to trigger transition
+
+				// Pokemon GO Page -> Map Page
+				setTimeout(() => {
+					showPage('map-page');
+				}, 4000); // 3 seconds loading + 1 second wait
+			}, 2000);
+		});
+
+		// Map Page -> Encounter Page
+		document.getElementById('dog-avatar').addEventListener('click', () => {
+			showPage('encounter-page');
+			pokeball.classList.add('bouncing'); // start
+		});
+
+			pokeball.classList.add('bouncing'); // start
+
+		// Encounter Page - Pokeball Throw
+		document.getElementById('pokeball').addEventListener('click', () => {
+			const pokeball = document.getElementById('pokeball');
+			const pokeball2 = document.getElementById('pokeball2');
+			const dog = document.getElementById('dog');
+
+			pokeball.classList.remove('bouncing'); // start
+			pokeball.style.display = "none";
+			pokeball2.style.display = "block";
+
+			setTimeout(() => {
+				pokeball2.classList.add('thrown');
+
+				setTimeout(() => {
+					dog.classList.add('dog-shrink-fade');
+					pokeball2.classList.add('pokeball-flash');
+
+					// Wait for the dog animation to finish (250ms), then flash
+					setTimeout(() => {
+						pokeball2.classList.remove('pokeball-flash');
+						// Remove the flash after 100ms
+						showCatchScreen(); // Or trigger next step here -->
+					}, 250); // Match the dog animation duration
+
+				}, 250);
+			}, 100);
+		});
+
+		function showCatchScreen() {
+			showPage('catch-screen');
+			const video = document.getElementById('catch-video');
+			video.play();
+			
+			video.addEventListener('ended', () => {
+				showStarsAndDialog();
+			});
+		}
+
+		function showStarsAndDialog() {
+			const dialog = document.querySelector('.catch-dialog');
+			const pokedexScreen = document.getElementById('pokedex-screen');
+
+			dialog.style.display = 'block'; // Show the dialog
+			dialog.classList.add('catch-dialog-animation1');
+			setTimeout(() => {
+				dialog.classList.add('catch-dialog-animation2');
+				setTimeout(() => {
+					document.getElementById('catch-summary').style.display = 'block';
+					document.getElementById('catch-ok').style.display = 'block';
+				}, 500);
+			}, 500);
+			
+			document.getElementById('catch-ok').addEventListener('click', () => {
+				showPage('pokedex-screen');
+				document.body.style.backgroundColor = 'black';
+			});
+		}
+
+		document.getElementById('pokedex-close').addEventListener('click', () => {
+			exitFullscreenAndUnlockOrientation();
+			showPage('last-page');
+		});
+
+		// Exit fullscreen and unlock orientation
+		function exitFullscreenAndUnlockOrientation() {
+			if (document.fullscreenElement) {
+				// First unlock orientation
+				if (screen.orientation && screen.orientation.unlock) {
+				  screen.orientation.unlock();
+				}
+
+				// Then exit fullscreen
+				document.exitFullscreen().catch((err) => {
+					console.warn("Error exiting fullscreen:", err);
+				});
+			}
+		}
+	</script>
+
+</body>
+</html>
